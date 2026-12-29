@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#222f08"><title>H-Int · FI terrain</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--n:#222f08;--g:#6bb32a;--bg:#f4f6ec;--c:#fff;--t:#1d2316;--m:#5f6a52;--b:#d5dcc4;--r:#b3361f;--o:#c2410c}
+*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
+header{background:var(--n);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:5}
+header b{font-size:1.05rem}header small{display:block;opacity:.75;font-size:.8rem}
+nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:12px 4px;font:600 .82rem inherit;font-family:inherit;color:var(--m)}nav button.on{color:var(--n);box-shadow:inset 0 3px 0 var(--g)}
+nav i{font-style:normal;background:var(--o);color:#fff;border-radius:10px;padding:0 6px;font-size:.72rem;margin-left:4px}
+main{padding:12px;max-width:640px;margin:0 auto}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:1rem}.mt{color:var(--m);font-size:.86rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:.75rem;font-weight:700;background:#e4ebd2;color:var(--n)}.p1,.p2{background:#fde3dd;color:var(--r)}.ok{background:#e1f3d2;color:#2f6b0b}.wr{background:#fdeccf;color:#8a5a0a}
+label{display:block;font-weight:600;font-size:.85rem;margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:11px 10px;border:1px solid var(--b);border-radius:9px;background:#fff;color:var(--t)}textarea{min-height:84px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.p,button.s,button.x{font:inherit;font-weight:700;border-radius:10px;padding:12px 14px;border:1px solid var(--n)}button.p{background:var(--n);color:#fff}button.s{background:#fff;color:var(--n)}button.x{background:#fff;color:var(--r);border-color:var(--r)}button.big{width:100%;margin-top:10px}
+.empty{text-align:center;color:var(--m);padding:26px 10px}
+.hint{background:#fff7e6;border-left:4px solid var(--o);padding:8px 10px;border-radius:6px;font-size:.86rem;margin:8px 0}
+.tag{font-size:.75rem;color:var(--m)}pre{white-space:pre-wrap;word-break:break-all;background:#f4f6ec;border:1px solid var(--b);border-radius:8px;padding:8px;font-size:.7rem;max-height:120px;overflow:auto}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ph div{position:relative}.ph img{width:78px;height:78px;object-fit:cover;border-radius:8px;border:1px solid var(--b)}.ph button{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:13px;border:0;background:var(--r);color:#fff;font-weight:700;padding:0}
+</style></head><body>
+<header style="display:flex;gap:10px;align-items:center"><img src="icons/icon-192.png" width="38" height="38" alt="" style="border-radius:9px"><div><b id="ttl">H-Int</b><small id="sub"></small></div></header>
+<main id="app"></main>
+<nav><button data-v="todo">À faire<i id="n1"></i></button><button data-v="new">Nouvelle FI</button><button data-v="send">À envoyer<i id="n2"></i></button><button data-v="imp">Importer</button></nav>
+<script id="main-src" type="text/plain">
+const $=s=>document.querySelector(s),H=window.HGT;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=d=>String(d||'').split('-').reverse().join('/');
+let S={ret:{},nouv:[]},view='todo',open=null;
+let PH=[];const PHMAX=4;
+function phShrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,1100/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.66))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('format non reconnu'))};im.src=u})}
+function phThumbs(){return PH.map((u,i)=>`<div><img src="${u}" alt="Photo ${i+1}"><button type="button" onclick="phRm(${i})" aria-label="Retirer la photo ${i+1}">×</button></div>`).join('')}
+function phBlock(){return`<label>Photos <span class="tag" id="phc">(${PH.length}/${PHMAX})</span></label><div class="row"><button type="button" class="s" onclick="phPick(1)">📷 Prendre une photo</button><button type="button" class="s" onclick="phPick(0)">🖼 Galerie</button></div><div class="ph" id="phs">${phThumbs()}</div>`}
+function phRefresh(){const d=$('#phs');if(d)d.innerHTML=phThumbs();const c=$('#phc');if(c)c.textContent='('+PH.length+'/'+PHMAX+')'}
+function phRm(i){PH.splice(i,1);phRefresh()}
+function phPick(cam){if(PH.length>=PHMAX)return alert(PHMAX+' photos au maximum par fiche.');const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.capture='environment';else i.multiple=true;i.onchange=()=>phAdd(i.files);i.click()}
+async function phAdd(fs){for(const f of [...fs]){if(PH.length>=PHMAX){alert(PHMAX+' photos au maximum par fiche.');break}try{PH.push(await phShrink(f))}catch(e){alert('Photo illisible : '+(e.message||e))}}phRefresh()}
+const nbPh=()=>{const p=pend();return p.ret.map(x=>x[1]).concat(p.nouv).reduce((s,x)=>s+(x.photos?x.photos.length:0),0)};
+
+if(window.__S)S=Object.assign(S,window.__S);S.ret=S.ret||{};S.nouv=S.nouv||[];
+const save=()=>persist();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const opt=(a,sel,blank)=>(blank?'<option value="">'+blank+'</option>':'')+a.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+const pend=()=>({ret:Object.entries(S.ret).filter(([n,r])=>!r.sent),nouv:S.nouv.filter(n=>!n.sent)});
+function head(){$('#ttl').textContent='H-Int'+(H.commune?' · '+H.commune:'');$('#sub').textContent=H.items.length?H.items.length+' intervention(s) dans l’application'+(H.gen?' · dernier lot du '+fd(H.gen.slice(0,10)):''):'Aucune FI importée · saisie de nouvelles FI possible';
+ const p=pend(),a=H.items.filter(i=>!S.ret[i.num]).length;$('#n1').textContent=a||'';$('#n1').hidden=!a;const n=p.ret.length+p.nouv.length;$('#n2').textContent=n||'';$('#n2').hidden=!n;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view))}
+function vTodo(){if(!H.items.length)return'<div class="empty">Aucune intervention à réaliser.<br>Importez un lot de FI (onglet « Importer ») ou saisissez une « Nouvelle FI ».</div>';
+ return H.items.map(i=>{const r=S.ret[i.num],o=open===i.num;
+ return`<div class="card"><div class="row"><h3 class="sp">${esc(i.num)} · ${esc(i.lieu||'—')}</h3><span class="pill ${/P1|P2/.test(i.prio)?'p1':''}">${esc((i.prio||'').split(' - ')[0])}</span></div>
+ <div class="tag">${fd(i.date)} · ${esc(i.service||'')} · ${esc(i.type||'')}${i.contact?' · '+esc(i.contact):''}</div><p style="margin:6px 0">${esc(i.desc)}</p>
+ ${i.comm?`<div class="tag">Notes : ${esc(String(i.comm).slice(0,180))}</div>`:''}
+ <div class="row" style="margin-top:6px">${r?`<span class="pill ${r.sent?'ok':'wr'}">${r.sent?'Retour envoyé':'Retour saisi : '+esc(r.etat)+(r.photos&&r.photos.length?' · 📷'+r.photos.length:'')}</span>`:`<span class="pill">${esc(i.etat||'')}</span>`}<span class="sp"></span><button class="${r?'s':'p'}" onclick="openF('${esc(i.num)}')">${o?'Fermer':r?'Modifier le retour':'Saisir le retour'}</button></div>
+ ${o?formRet(i,r):''}</div>`}).join('')}
+function formRet(i,r){r=r||{};const L=H.lists;return`<div style="margin-top:6px"><label>État de l’intervention</label><select id="r_e">${opt(L.statut,r.etat||(L.statut.find(s=>/clos|termin/i.test(s))||L.statut[0]))}</select>
+ <div class="grid"><div><label>Agent</label><select id="r_t">${opt(L.tech,r.tech||'', '— choisir —')}</select></div><div><label>Durée (heures)</label><input id="r_d" type="number" inputmode="decimal" min="0" step="0.25" value="${esc(r.duree||'')}"></div></div>
+ <label>Date de l’intervention</label><input id="r_r" type="date" value="${esc(r.dret||today())}">
+ <label>Compte rendu</label><textarea id="r_c" placeholder="Travaux réalisés, constats…">${esc(r.comm||'')}</textarea>
+ <label>Fournitures utilisées</label><input id="r_f" value="${esc(r.four||'')}" placeholder="ex. 2 ampoules LED, 1 disjoncteur">
+ ${phBlock()}<button class="p big" onclick="saveRet('${esc(i.num)}')">Enregistrer le retour</button>${r?`<button class="x big" onclick="delRet('${esc(i.num)}')">Supprimer ce retour</button>`:''}</div>`}
+function openF(n){open=open===n?null:n;PH=open&&S.ret[n]&&S.ret[n].photos?S.ret[n].photos.slice():[];paint()}
+function saveRet(n){const e=$('#r_e').value,d=$('#r_d').value;if(d&&isNaN(+d))return alert('Durée invalide.');
+ S.ret[n]={kind:'retour',id:'r-'+n+'-'+uid(),num:n,etat:e,tech:$('#r_t').value,duree:d,dret:$('#r_r').value,comm:$('#r_c').value.trim(),four:$('#r_f').value.trim(),photos:PH.slice(),ts:Date.now(),sent:false};save();open=null;PH=[];paint()}
+function delRet(n){if(confirm('Supprimer ce retour ?')){delete S.ret[n];save();open=null;paint()}}
+function vNew(){const L=H.lists;return`<div class="card"><h3>Nouvelle intervention</h3>
+ <label>Date</label><input id="n_d" type="date" value="${today()}">
+ <label>Lieu / bâtiment</label><input id="n_l" list="dl" autocomplete="off" placeholder="ex. École, mairie, rue…"><datalist id="dl">${L.lieux.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label>Contact (demandeur)</label><input id="n_c" placeholder="Nom, téléphone">
+ <div class="grid"><div><label>Service</label><select id="n_s">${opt(L.service,'')}</select></div><div><label>Priorité</label><select id="n_p">${opt(L.prio,L.prio[2]||'')}</select></div></div>
+ <div class="grid"><div><label>Type</label><select id="n_y">${opt(L.type,'')}</select></div><div><label>Agent</label><select id="n_t">${opt(L.tech,'','— choisir —')}</select></div></div>
+ <label>Description</label><textarea id="n_x" placeholder="Nature du problème, ce qu’il faut faire…"></textarea>
+ ${phBlock()}<button class="p big" onclick="saveNew()">Enregistrer la FI</button></div>`}
+function saveNew(){const x=$('#n_x').value.trim(),l=$('#n_l').value.trim();if(!x||!l)return alert('Indiquez au moins le lieu et la description.');
+ S.nouv.push({kind:'new',id:'n-'+uid(),date:$('#n_d').value||today(),lieu:l,contact:$('#n_c').value.trim(),service:$('#n_s').value,prio:$('#n_p').value,type:$('#n_y').value,tech:$('#n_t').value,desc:x,photos:PH.slice(),sent:false});save();view='send';PH=[];paint()}
+function payload(items){const j=JSON.stringify({app:'terrain-savigne',v:1,gen:H.id,items});return'<<TERRAIN1'+btoa(unescape(encodeURIComponent(j)))+'TERRAIN1>>'}
+function summary(p){const l=[];p.ret.forEach(([n,r])=>l.push('Retour '+n+' : '+r.etat+(r.duree?' · '+r.duree+' h':'')+(r.comm?' · '+r.comm:'')+(r.photos&&r.photos.length?' · '+r.photos.length+' photo(s)':'')));p.nouv.forEach(n=>l.push('Nouvelle FI '+fd(n.date)+' · '+n.lieu+' · '+n.desc+(n.photos&&n.photos.length?' · '+n.photos.length+' photo(s)':'')));return l.join('\n')}
+function text(){const p=pend(),items=p.ret.map(x=>x[1]).concat(p.nouv);return'FI terrain – '+(H.commune||'H-Gest')+' – '+fd(today())+'\n\n'+summary(p)+'\n\n'+payload(items)+'\n'}
+function vSend(){const p=pend(),n=p.ret.length+p.nouv.length,nph=nbPh(),mo=(text().length/1048576).toFixed(1),sent=Object.values(S.ret).filter(r=>r.sent).length+S.nouv.filter(x=>x.sent).length;
+ if(!n)return`<div class="empty">Rien à envoyer.${sent?`<br><span class="tag">${sent} élément(s) déjà envoyé(s).</span>`:''}</div>`;
+ return`<div class="card"><h3>${n} élément(s) à envoyer</h3><pre>${esc(summary(p))}</pre>
+ <div class="hint">Envoyez le texte au bureau. Il contient un bloc codé que H-Gest lit automatiquement (onglet « Terrain / smartphone »).</div>${nph?`<div class="hint">📷 ${nph} photo(s), environ ${mo} Mo : utilisez « Partager / envoyer » ou « Enregistrer un fichier », puis joignez le fichier à votre e-mail.</div>`:''}
+ <button class="p big" onclick="share()">Partager / envoyer</button>${H.mail?`<button class="s big" onclick="mail()">Envoyer par e-mail à ${esc(H.mail)}</button>`:''}
+ <button class="s big" onclick="copyT()">Copier le texte</button><button class="s big" onclick="dl()">Enregistrer un fichier</button>
+ <button class="x big" onclick="mark()">Marquer comme envoyées</button></div>`}
+async function share(){const t=text();
+ if(nbPh()){const f=new File([t],'FI-terrain_'+today()+'.txt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({title:'FI terrain '+fd(today()),text:'FI terrain avec photos : fichier à importer dans H-Gest.',files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  dl();alert('Un fichier a été enregistré sur le téléphone : joignez-le à votre e-mail ou à votre message.');return}
+ if(navigator.share){try{await navigator.share({title:'FI terrain '+fd(today()),text:t});return}catch(e){if(e&&e.name==='AbortError')return}}copyT()}
+function mail(){if(nbPh()){dl();alert('Un fichier a été enregistré : joignez-le à l\u2019e-mail qui va s\u2019ouvrir.');location.href='mailto:'+encodeURIComponent(H.mail)+'?subject='+encodeURIComponent('FI terrain '+fd(today()))+'&body='+encodeURIComponent('Fichier FI-terrain_'+today()+'.txt en pi\u00e8ce jointe.');return}location.href='mailto:'+encodeURIComponent(H.mail)+'?subject='+encodeURIComponent('FI terrain '+fd(today()))+'&body='+encodeURIComponent(text())}
+async function copyT(){const t=text();try{await navigator.clipboard.writeText(t);alert('Texte copié : collez-le dans un e-mail ou un message.')}catch(e){prompt('Copiez ce texte :',t)}}
+function dl(){const b=new Blob([text()],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='FI-terrain_'+today()+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function mark(){if(!confirm('Marquer tous ces éléments comme envoyés ? Faites-le seulement après l’envoi.'))return;Object.values(S.ret).forEach(r=>{r.sent=true;if(r.photos){r.nph=r.photos.length;r.photos=[]}});S.nouv.forEach(n=>{n.sent=true;if(n.photos){n.nph=n.photos.length;n.photos=[]}});save();paint()}
+function paint(){head();$('#app').innerHTML=view==='todo'?vTodo():view==='new'?vNew():view==='imp'?vImp():vSend()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;open=null;if(view==='new')PH=[];paint();scrollTo(0,0)});
+/* ===== H-Int Mobile : import des FI à réaliser, entretien, partage ===== */
+const NUMS=['tech','statut','type','service','prio','lieux'];
+function extractHGT(t){t=String(t||'');const i=t.indexOf('window.HGT=');let s=i>=0?t.slice(i+11):t.slice(Math.max(0,t.indexOf('{')));if(s[0]!=='{')return null;
+ let d=0,q=false,e=false;for(let k=0;k<s.length;k++){const c=s[k];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}
+  if(c==='"')q=true;else if(c==='{')d++;else if(c==='}'){d--;if(!d){try{const o=JSON.parse(s.slice(0,k+1));return o&&Array.isArray(o.items)&&o.lists?o:null}catch(x){return null}}}}return null}
+function mergeLot(o){let add=0,upd=0,keep=0;const L=o.lists||{};
+ NUMS.forEach(f=>{const inc=Array.isArray(L[f])?L[f]:[];H.lists[f]=(f==='tech'||f==='lieux')?[...new Set([...(H.lists[f]||[]),...inc])].sort((a,b)=>a.localeCompare(b,'fr')):(inc.length?inc.slice():H.lists[f]||[])});
+ if(o.commune)H.commune=o.commune;if(o.mail)H.mail=o.mail;if(o.gen)H.gen=o.gen;
+ o.items.forEach(it=>{const k=H.items.findIndex(x=>x.num===it.num);
+  if(k<0){H.items.push(it);add++;return}
+  const r=S.ret[it.num];
+  if(r&&!r.sent){keep++;return}
+  if(r&&r.sent){delete S.ret[it.num]}
+  H.items[k]=it;upd++});
+ H.items.sort((a,b)=>String(b.num).localeCompare(String(a.num),'fr'));save();return{add,upd,keep}}
+function importMsg(t,ok){const e=$('#impMsg');if(e)e.innerHTML='<div class="hint" style="'+(ok?'border-color:#2f6b0b;background:#e9f6df':'')+'">'+t+'</div>'}
+async function importTexts(list){let A=0,U=0,K=0,bad=[];
+ for(const [n,t] of list){const o=extractHGT(t);if(!o){bad.push(n);continue}const r=mergeLot(o);A+=r.add;U+=r.upd;K+=r.keep}
+ if(A||U||K){view='todo';paint();toast2(A+' FI ajoutée(s), '+U+' mise(s) à jour'+(K?', '+K+' conservée(s) (retour en cours)':'')+(bad.length?' · '+bad.length+' fichier(s) non reconnu(s)':''))}
+ else{importMsg('Aucune FI reconnue dans '+(bad.length?esc(bad.join(', ')):'ce texte')+'. Importez le fichier <b>FI-terrain_….html</b> envoyé par le bureau.',false)}}
+function toast2(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;background:#222f08;color:#fff;padding:12px;border-radius:10px;z-index:20;text-align:center';document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
+async function impFiles(inp){const fs=[...inp.files];inp.value='';const L=[];for(const f of fs){try{L.push([f.name,await f.text()])}catch(e){}}await importTexts(L)}
+async function impPaste(){const t=$('#impTxt').value;if(!t.trim())return importMsg('Collez d’abord le contenu du fichier.',false);await importTexts([['texte collé',t]])}
+function purge(){const done=H.items.filter(i=>S.ret[i.num]&&S.ret[i.num].sent).length,nn=S.nouv.filter(x=>x.sent).length;
+ if(!done&&!nn)return alert('Rien à retirer : aucune FI terminée et envoyée.');
+ if(!confirm('Retirer de l’application '+done+' FI terminée(s) et envoyée(s) et '+nn+' nouvelle(s) FI envoyée(s) ?'))return;
+ H.items=H.items.filter(i=>!(S.ret[i.num]&&S.ret[i.num].sent));Object.keys(S.ret).forEach(n=>{if(S.ret[n].sent&&!H.items.find(i=>i.num===n))delete S.ret[n]});S.nouv=S.nouv.filter(x=>!x.sent);save();paint()}
+function wipe(){if(!confirm('Effacer TOUTES les données de l’application (FI importées, retours non envoyés, photos) ?'))return;if(!confirm('Dernière confirmation : les retours non envoyés seront perdus.'))return;
+ H.items=[];S.ret={};S.nouv=[];save();view='todo';paint()}
+function vImp(){const p=pend(),todo=H.items.filter(i=>!S.ret[i.num]).length,sent=Object.values(S.ret).filter(r=>r.sent).length+S.nouv.filter(x=>x.sent).length;
+ return`<div class="card"><h3>Importer des FI à réaliser</h3><p class="mt">Le bureau vous envoie un fichier <b>FI-terrain_….html</b> (e-mail, messagerie, cloud). Dans votre messagerie, ouvrez la pièce jointe avec <b>H-Int</b> (menu « Partager » / « Ouvrir avec »), ou choisissez le fichier ci-dessous. Les FI s’ajoutent à celles déjà présentes ; les retours en cours ne sont jamais écrasés.</p>
+ <label>Choisir un ou plusieurs fichiers</label><input type="file" multiple accept=".html,.htm,.txt,.json,text/html,text/plain,application/json" onchange="impFiles(this)">
+ <label>… ou coller le contenu</label><textarea id="impTxt" placeholder="Contenu du fichier FI-terrain"></textarea><button class="p big" onclick="impPaste()">Importer le texte collé</button><div id="impMsg"></div></div>
+ <div class="card"><h3>Mes FI</h3><div class="tag">${todo} à réaliser · ${p.ret.length+p.nouv.length} à envoyer · ${sent} envoyée(s) · ${H.items.length} au total</div>
+ <button class="s big" onclick="purge()">Retirer les FI terminées et envoyées</button><button class="x big" onclick="wipe()">Tout effacer</button></div>
+ <div class="card"><h3>Application</h3><div class="tag">H-Int Mobile 1.0.0 (2026-12-29) · données enregistrées sur ce téléphone, conservées entre deux utilisations et hors connexion. <span id="stP"></span></div></div>`}
+if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{const e=$('#stP');if(e)e.textContent=p?'Stockage protégé.':''});
+
+paint();
+</script>
+<script>
+/* stockage durable (IndexedDB) puis démarrage de l'application */
+(function(){
+const DEF={id:'app',gen:'',commune:'',mail:'',lists:{tech:[],statut:["Planifiée","En cours","Clos","Suite à donner"],type:["Chantier","Maintenance","Dépannage","Contrôle"],service:["Bâtiment","Voirie","Espaces verts"],prio:["P1 - URGENCE","P2 - HAUTE","P3 - NORMALE","P4 - PROGRAMMABLE"],lieux:[]},items:[]};
+let db=null,mode='idb',tm=0;
+const open=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('hint-mobile',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const get=k=>new Promise((res,rej)=>{if(mode==='ls'){try{return res(JSON.parse(localStorage.getItem('hint-'+k)||'null'))}catch(e){return res(null)}}const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const put=(k,v)=>new Promise((res,rej)=>{if(mode==='ls'){try{localStorage.setItem('hint-'+k,JSON.stringify(v));res()}catch(e){rej(e)}return}const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)});
+window.persist=function(now){clearTimeout(tm);const run=async()=>{try{await put('H',window.HGT);await put('S',S);window.__saved=Date.now()}catch(e){alert('Enregistrement impossible sur ce téléphone : '+(e&&e.message||e))}};if(now)return run();tm=setTimeout(run,150)};
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist(true)});addEventListener('pagehide',()=>persist(true));
+async function shared(){try{const u=new URL(location.href);if(!u.searchParams.get('shared'))return[];const c=await caches.open('hint-shared'),ks=await c.keys(),out=[];for(const k of ks){const r=await c.match(k);out.push([decodeURIComponent(k.url.split('/').pop()),await r.text()]);await c.delete(k)}history.replaceState(null,'',u.pathname);return out}catch(e){return[]}}
+(async()=>{
+ try{db=await open()}catch(e){mode='ls'}
+ let H=null,S0=null;try{H=await get('H');S0=await get('S')}catch(e){}
+ window.HGT=H&&H.items?H:JSON.parse(JSON.stringify(DEF));['tech','statut','type','service','prio','lieux'].forEach(f=>{if(!Array.isArray(window.HGT.lists[f]))window.HGT.lists[f]=DEF.lists[f].slice()});window.__S=S0;
+ const sh=await shared();
+ const s=document.createElement('script');s.textContent=document.getElementById('main-src').textContent;document.body.appendChild(s);
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+ if(sh.length)setTimeout(()=>importTexts(sh),50);
+ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+})();
+</script></body></html>

@@ -1,0 +1,47 @@
+H-INT MOBILE – APPLICATION ANDROID DE SAISIE DES FICHES D'INTERVENTION (version 1.0.0 – 29/12/2026)
+=====================================================================================================
+
+À QUOI ÇA SERT
+  Une application permanente, avec l'icône H-Int sur l'écran d'accueil du téléphone :
+  - elle reste installée et garde ses données (FI importées, retours saisis, photos) même après fermeture ou sans réseau ;
+  - on y IMPORTE les FI à réaliser envoyées par le bureau (fichier FI-terrain_….html produit par H-Int, onglet « Terrain / smartphone ») ;
+  - on y saisit le retour de chaque FI (état, durée, compte rendu, fournitures, jusqu'à 4 photos) et on peut créer de nouvelles FI ;
+  - on ENVOIE le tout au bureau (même principe qu'avant : fichier .txt à joindre à un e-mail ou partagé), que H-Int importe
+    (glisser-déposer, dossier « Retours terrain », ou onglet Importer).
+  Les données restent SUR LE TÉLÉPHONE ; rien n'est envoyé à un serveur par l'application elle-même.
+
+CE QU'IL FAUT POUR L'INSTALLER (point important)
+  Android n'installe une « vraie » application depuis le navigateur (icône H-Int, plein écran, hors connexion, réception des fichiers partagés)
+  que si les fichiers de ce dossier sont publiés sur une adresse HTTPS. Ils ne contiennent AUCUNE donnée de la collectivité (uniquement le programme),
+  donc un hébergement quelconque convient :
+   1. le serveur web de la collectivité (IIS, Apache…) avec un certificat HTTPS valide : copier le dossier « H-Int_Mobile » dans un site ;
+      ou
+   2. un hébergement statique gratuit (par exemple GitHub Pages ou Netlify) : déposer le contenu du dossier « H-Int_Mobile ».
+  Vérifiez que cela est compatible avec la politique informatique de la collectivité.
+  Sans HTTPS (simple serveur interne en http://…) l'application fonctionne comme un raccourci enregistré sur l'écran d'accueil et garde ses données,
+  mais sans mode hors connexion ni réception de fichiers partagés.
+
+INSTALLATION SUR LE TÉLÉPHONE (Chrome)
+  1. Ouvrir l'adresse publiée dans Chrome (ex. https://…/H-Int_Mobile/).
+  2. Menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil »). L'icône H-Int apparaît.
+  3. Ouvrir H-Int. Onglet « Importer » : choisir le fichier FI-terrain_….html reçu (ou, depuis la messagerie, ouvrir la pièce jointe et
+     choisir « Partager → H-Int »).
+
+UTILISATION
+  - À faire : liste des FI à réaliser → « Saisir le retour » (photos : Prendre une photo / Galerie) → « Enregistrer le retour ».
+  - Nouvelle FI : crée une intervention sur le terrain (envoyée au bureau avec les retours).
+  - À envoyer : « Partager / envoyer » (ou e-mail, copie, fichier) puis, APRÈS l'envoi, « Marquer comme envoyées ».
+  - Importer : ajoute un nouveau lot de FI (les retours en cours ne sont jamais écrasés) ; « Retirer les FI terminées et envoyées »
+    allège l'application ; « Tout effacer » vide tout (double confirmation).
+  - Au bureau : le retour s'importe dans H-Int (glisser le fichier .txt dans H-Int, l'enregistrer dans le dossier « Retours terrain »,
+    ou onglet Terrain / smartphone → Importer).
+
+POUR OBTENIR UN FICHIER .APK (facultatif)
+  À partir de l'adresse HTTPS ci-dessus, le service gratuit PWABuilder (pwabuilder.com) produit un paquet Android (.apk / .aab) que l'on peut
+  installer directement ou publier. Il faut le signer avec une clé que vous conservez. L'application garde le même fonctionnement.
+
+LIMITES CONNUES
+  - Les données sont propres à chaque téléphone et à chaque navigateur ; désinstaller l'application ou vider les données de Chrome les efface :
+    envoyez vos retours avant.
+  - Pas de synchronisation automatique : l'échange se fait par fichiers (comme avant).
+  - Testé sur un navigateur Chrome simulé (téléphone virtuel) ; pas encore sur un vrai téléphone Android.
